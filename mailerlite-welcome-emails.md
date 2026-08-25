@@ -1,19 +1,27 @@
-# MailerLite welcome-email content — ready to push
+# MailerLite welcome-email content — pushed live 2026-08-25
 
-Everything below is drafted, tested-safe HTML, and was ready to write into
-MailerLite via the `mcp__MailerLite__update_automation_email_content` tool.
-Every attempt failed with the same error:
+All five emails below (subject, plain text, and HTML) have been
+successfully written into MailerLite via `mcp__MailerLite__update_automation_email`
+and `mcp__MailerLite__update_automation_email_content`. This file is now a
+record of that content, kept for reference if it ever needs to be
+re-pushed or edited.
 
-> Sender email must be authenticated before you can send from this address.
+**History, for context:** every push attempt before 2026-08-25 failed with
+`Sender email must be authenticated before you can send from this address.`
+Root cause: the account's *default sender identity* (`GET api/account` →
+`sender_email`) was `deb@debpurdy.com`, and every automation email step
+inherited that at creation — `lifelikesme.com` showing Authenticated in
+Domains settings didn't retarget it. That field isn't editable via the API
+(`PUT api/account` → "You are not authorized to update this field"), so it
+required Mitchell to fix it in the dashboard: **Settings → Sender Details**
+(distinct from Company/Address Details, which doesn't affect sending) →
+change the default sender to `deb@lifelikesme.com`. Once that was saved,
+the retry succeeded on the first attempt for all five emails.
 
-That should now be resolved — `lifelikesme.com` shows **Authenticated** in
-MailerLite's Domains settings (verified via GoDaddy DNS: DKIM CNAME, SPF TXT,
-domain-verification TXT all added). The failures we saw were on an account
-that wasn't yet authenticated. **Next step: just retry the same call below.**
-If it still errors, check Account settings → Domains → Domains that a sender
-address at `lifelikesme.com` (e.g. `deb@lifelikesme.com` or
-`hello@lifelikesme.com`) has actually been set as the automation's "from"
-address, not just that the domain shows Authenticated.
+**Still open:** the Spark Experiments "Day One" email's download button
+still has `#REPLACE-WITH-HOSTED-PDF-LINK` as its href. The PDF is uploaded
+to MailerLite's File Manager, but that feature has no public API endpoint
+to read back the hosted URL — see "Still needed" below.
 
 Source letters: `d11d6f4f-General_Optin_letter.docx`,
 `8c7c77bb-Joy_Lab_Opt_in_Letter_1.docx`,
@@ -154,16 +162,88 @@ The tiny pleasures you want more of.
 
 ---
 
-## Still needed before all four can be activated
+## Still needed
 
-1. **Spark Experiments PDF hosted link.** Mitchell (not Deb) uploads
-   `34e23dc2-Spark_Experiments.pdf` to MailerLite's own File Manager
-   (Files → Upload, 10MB limit, this file is 3.8MB), then the resulting
-   file link replaces `#REPLACE-WITH-HOSTED-PDF-LINK` in Email 1 above.
-   Can be done directly in the dashboard, or send the file-manager link
-   here and the next session can push the corrected HTML via
-   `update_automation_email_content`.
-2. **Kindness Practices letter.** Not among the four docs Deb sent. Group
-   `Opt-in: Kindness Practices` (id `196751701580973520`) exists and is
-   wired to its Zap, but has no automation yet — nothing to build until
-   the letter arrives.
+Everything about the four welcome automations is done — all ✅ as of
+2026-08-25:
+
+1. ~~Spark Experiments PDF hosted link~~ ✅ Done. Mitchell uploaded
+   `34e23dc2-Spark_Experiments.pdf` to MailerLite's File Manager and shared
+   its URL:
+   `https://storage.googleapis.com/mailerlite-uploads-prod/s2339466/bjwKeC9qdqyEwOlHXfAQ19dK9uVY5kqvqJMtJec0.pdf`.
+   Pushed into both the HTML button and the plain-text version of Email 1
+   (they're separate fields in MailerLite — updating one doesn't update
+   the other).
+2. ~~Activate all four automations~~ ✅ Done. All four show
+   `enabled: true`, confirmed via direct `GET api/automations/{id}` calls.
+   Note: `mcp__MailerLite__list_automations` briefly stopped listing three
+   of the four after they were enabled (not deleted, just missing from
+   that response) — direct per-ID lookups are more reliable for checking
+   automation state.
+
+Only remaining item, needs Deb: **Kindness Practices letter.** Not among
+the four docs Deb sent. Group `Opt-in: Kindness Practices` (id
+`196751701580973520`) exists and is wired to its Zap, but has no
+automation yet — nothing to build until the letter arrives.
+
+---
+
+## How to set up the Spark Experiments PDF send (step-by-step)
+
+This is what makes someone who signs up for Spark Experiments (the homepage
+free-gift form) actually receive the PDF. Two pieces: the file has to be
+hosted somewhere MailerLite can link to, and the "Day One" email has to
+link to it. The welcome sequence (trigger, delay, second email) is already
+built — this just finishes email 1.
+
+**1. Get the PDF into MailerLite's File Manager**
+   - Log into the MailerLite dashboard, account **InsightStream. com**
+     (id `2339466` — confirm via the account switcher, do NOT do this in
+     Gemini Coffee & Teahouse).
+   - Go to **Files** (left sidebar, sometimes under "Content" or reached
+     via the image/file picker inside the email editor).
+   - Click **Upload** and add `34e23dc2-Spark_Experiments.pdf` (3.8MB,
+     under the 10MB limit).
+   - Click the uploaded file and copy its **direct file URL** — it'll look
+     like `https://assets.mailerlite.com/.../Spark_Experiments.pdf` (exact
+     path varies). That's the hosted link.
+
+**2. Put that link into the Day One email**
+   Two ways to do this — pick one:
+   - **In the dashboard (simplest):** Automations → **Welcome: Spark
+     Experiments** (`196801665637024904`) → open the first email ("Day
+     One") in the visual editor → select the red "Download Spark
+     Experiments" button → edit its link → paste the File Manager URL from
+     step 1 in place of the `#` placeholder → Save.
+   - **Via this connector, next session:** paste the File Manager URL here
+     and Claude can substitute it for `#REPLACE-WITH-HOSTED-PDF-LINK` in
+     the Email 1 HTML above and push the corrected HTML with
+     `update_automation_email_content` (`automation_id 196801665637024904`,
+     `step_index 0`). This still requires the sender-identity fix above to
+     have already been done, since writing any content to that step hits
+     the same authentication check.
+
+**3. Confirm the trigger and delay are what you expect**
+   Already built, nothing to change unless you want different timing:
+   - Trigger: `subscriber_joins_group` on **Opt-in: Spark Experiment**
+     (`196800848244769929`) — this group is populated by the homepage
+     Zap the moment someone submits the Spark Experiments opt-in form.
+   - Step 1 (Day One): sends the PDF-link email immediately on joining.
+   - Step 2: 4-day delay.
+   - Step 3 (Day Five): a follow-up email ("What's Calling You?") with no
+     attachment — just a soft nurture message, already drafted above.
+
+**4. Test before activating**
+   - Add yourself as a test subscriber to `Opt-in: Spark Experiment`
+     (dashboard → group → Add subscriber, or ask Claude to do it via
+     `add_subscriber` with your email and that group ID) — this fires the
+     automation live, or use MailerLite's "Send test email" on the
+     automation step to preview without waiting on the real trigger.
+   - Confirm the button links to the actual PDF and it downloads correctly.
+
+**5. Activate**
+   - Once the button link is live and content looks right in the
+     dashboard preview, flip **Welcome: Spark Experiments** from disabled
+     to enabled (Automations list → toggle). Do this for all four
+     automations together once each is confirmed correct — they were
+     deliberately built disabled so nothing sends prematurely.

@@ -3,24 +3,83 @@
 Working notes and scratch space for Deb Purdy's "Life Likes Me" Podia site,
 kept in one repo/project so context doesn't get lost across sessions.
 
-## 🔴 Resume here
+## ✅ All four welcome automations are live (2026-08-25)
 
-Everything is built. The one remaining blocker: **push the welcome-email
-content into MailerLite.** Full ready-to-paste HTML for all five emails is
-in [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md), plus
-the exact automation IDs. Every previous attempt failed with `Sender email
-must be authenticated`, but `lifelikesme.com` is now Authenticated in
-MailerLite (domain DNS done at GoDaddy) — **first move in a new session:
-just retry `update_automation_email_content` with the content in that
-file.** If it still errors, check that a sender address at
-`lifelikesme.com` is actually selected as the automation's "from" address
-in Account settings → Domains, not just that the domain shows Authenticated.
+All five emails (subject, plain text, HTML) are pushed, the Spark
+Experiments PDF link is live
+(`https://storage.googleapis.com/mailerlite-uploads-prod/s2339466/bjwKeC9qdqyEwOlHXfAQ19dK9uVY5kqvqJMtJec0.pdf`,
+replacing the old placeholder in both HTML and plain-text versions of the
+Day One email), and **all four automations are `enabled: true`**:
 
-Two open items outside that file, both need Mitchell (not Deb):
-1. Upload the Spark Experiments PDF to MailerLite's File Manager and swap
-   the placeholder link in Email 1 (see that file's last section).
-2. Still waiting on the Kindness Practices letter from Deb — no automation
-   built for that group yet.
+| Automation | Enabled | Notes |
+|---|---|---|
+| Welcome: Joy Lab | ✅ | already sent to its 2 existing subscribers |
+| Welcome: Shame Department | ✅ | already sent to its 2 existing subscribers |
+| Welcome: General Opt-in | ✅ | already sent to its 2 existing subscribers |
+| Welcome: Spark Experiments | ✅ | activated via `POST api/automations/{id}/enable` — the dashboard toggle and a plain `PUT` both silently no-op on `enabled`, that endpoint is what actually works |
+
+Content in [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md)
+is the historical record of what was pushed, not a to-do list.
+
+**Unsubscribe compliance:** confirmed via API — all 5 email steps report
+`has_unsubscribe_url: true` and `has_good_unsubscribe_contrast: true`.
+MailerLite auto-appends a footer unsubscribe link to every automation
+email regardless of the pasted HTML, so no manual link is needed in the
+copy (and adding one would just duplicate it).
+
+One item outside all that, needs Deb: still waiting on the Kindness
+Practices letter — no automation built for that group yet (group
+`Opt-in: Kindness Practices`, id `196751701580973520`, exists and is wired
+to its Zap).
+
+**Note for future sessions:** `mcp__MailerLite__list_automations` stopped
+showing Joy Lab/Shame Department/General Opt-in in its results at some
+point after they were enabled (only Spark Experiments still appeared) —
+they were NOT deleted, just missing from that list response for unknown
+reasons. Always confirm automation state with a direct
+`GET api/automations/{id}` (via `batch_requests`) rather than trusting
+`list_automations` alone.
+
+## ⚠️ Finding: lifelikesme.com went blank — MailerLite auth silently broke Podia's DNS
+
+**2026-08-25, after the MailerLite sender-domain fix above:** the live site
+started showing a blank page at both `lifelikesme.com` and
+`www.lifelikesme.com`, despite Podia's editor showing the page content
+correctly. Diagnosed from a GoDaddy DNS export (screenshot review, not
+API — no GoDaddy MCP access):
+
+**Root cause:** Podia requires `www` to be a `CNAME → sites.podia.com`
+(that's how it was originally set up, and it worked). A DNS name can only
+be a CNAME *or* carry other record types, never both. At some point —
+almost certainly during the MailerLite domain-authentication step —
+MailerLite's setup wizard added an **MX** record (`mail.litesrv.io`) and an
+**SPF TXT** record at `www`, which forced the CNAME to be dropped in favor
+of a plain **A record** (`34.91.249.129`, not a Podia IP). That silently
+broke Podia hosting for `www` (and the root domain, which forwards to
+`www`) — with no error shown anywhere, the site just started resolving to
+nothing.
+
+This is a **structural conflict, not a one-time mistake**: if MailerLite's
+domain-connect flow is ever re-run against `www.lifelikesme.com` (e.g. by
+re-authenticating, or by a "verify domain" retry), it may recreate this
+same MX/SPF-at-`www` pattern and knock the CNAME out again. The account's
+real sender is `deb@lifelikesme.com` — a **root-domain** identity — so
+`www` never needed any mail-related records in the first place; those were
+extraneous. If the site goes blank again after any MailerLite domain
+action, check GoDaddy DNS for exactly this pattern before assuming it's a
+Podia problem.
+
+**Fix applied (Mitchell, GoDaddy DNS panel):**
+- Deleted at `www`: the stray `A` record (`34.91.249.129`), the `MX`
+  record (`mail.litesrv.io`), and the SPF `TXT` record.
+- Deleted the supporting `TXT` record at `dc-db9e4b7a04._spfm.www`.
+- Re-added `CNAME  www → sites.podia.com`.
+- Root-domain (`@`) records — the two `mailerlite-domain-verification` TXT
+  records, the root SPF TXT, `litesrv._domainkey` CNAME (DKIM), and the
+  GoDaddy forwarding A records — were left untouched; those are correct
+  and support the real `deb@lifelikesme.com` sender identity.
+- **Status: confirmed fixed** — Mitchell reported the site loading correctly
+  again after propagation completed.
 
 ## What this is
 
@@ -79,12 +138,16 @@ flowing — subscriber counts below are live, not test data.
 
 | Page | Group (id) | Subscribers | Automation | Content |
 |---|---|---|---|---|
-| Spark Experiments (homepage) | `Opt-in: Spark Experiment` (`196800848244769929`) | 1 | `Welcome: Spark Experiments` (`196801665637024904`) — 2 emails, 4-day gap | ⛔ blocked on sender auth, see "Resume here" |
-| Joy Lab | `Opt-in: Joy Lab` (`196751696634840470`) | 2 | `Welcome: Joy Lab` (`196801653964277318`) | ⛔ blocked on sender auth |
-| Shame Department | `Opt-in: Shame Department` (`196751699081168372`) | 2 | `Welcome: Shame Department` (`196801657905874418`) | ⛔ blocked on sender auth |
-| General (bottom of every page) | `Opt-in: General` (`196791461610522492`) | 2 | `Welcome: General Opt-in` (`196801661584278802`) | ⛔ blocked on sender auth |
+| Spark Experiments (homepage) | `Opt-in: Spark Experiment` (`196800848244769929`) | 1 | `Welcome: Spark Experiments` (`196801665637024904`) — 2 emails, 4-day gap | ✅ content live; ⚠️ PDF link still placeholder, see "Resume here" |
+| Joy Lab | `Opt-in: Joy Lab` (`196751696634840470`) | 2 | `Welcome: Joy Lab` (`196801653964277318`) | ✅ content live |
+| Shame Department | `Opt-in: Shame Department` (`196751699081168372`) | 2 | `Welcome: Shame Department` (`196801657905874418`) | ✅ content live |
+| General (bottom of every page) | `Opt-in: General` (`196791461610522492`) | 2 | `Welcome: General Opt-in` (`196801661584278802`) | ✅ content live |
 | Kindness Practices | `Opt-in: Kindness Practices` (`196751701580973520`) | 0 | not built — no letter yet | — |
 | — | `Newsletter — Life Likes Me` (`196751817898460314`) | fed by all of the above | (no automation — see below) | — |
+
+All four automations are still built **disabled** — activate once content
+is confirmed in the dashboard (and, for Spark Experiments, once the PDF
+link is live).
 
 Full HTML for every email is in
 [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md).
@@ -184,6 +247,37 @@ Ongoing: additional automations and sales page setups as offerings change.
   `mailerlite-welcome-emails.md`, four automations built in MailerLite
   (disabled, pending content) — see "Resume here" at top for the exact
   blocker and next action.
+- 2026-08-25: Attempted to push all five email bodies (subject, plain text,
+  HTML) into the four automations via the connector. All attempts failed
+  with the sender-authentication error. Root-caused it precisely this time:
+  account-level default `sender_email` is still `deb@debpurdy.com`
+  (confirmed via `GET api/account`), which is what every automation step
+  inherited at creation — `lifelikesme.com` being Authenticated in Domains
+  settings doesn't change the default sender identity. Confirmed via API
+  that changing this is dashboard-only (`PUT api/account` with a new
+  `sender_email` → "You are not authorized to update this field"); no
+  connector workaround exists.
+- 2026-08-25: Mitchell found the correct dashboard setting (Sender Details,
+  distinct from Company/Address Details which he'd changed first without
+  effect) and updated the account's default sender to
+  `deb@lifelikesme.com`. Confirmed via `GET api/account` (`sender_email`
+  now `deb@lifelikesme.com`). Retried the push — all five email bodies
+  (subject, plain text, HTML) wrote successfully to all four automations.
+  Mitchell also uploaded the Spark Experiments PDF to MailerLite's File
+  Manager. Only remaining gap: the File Manager has no public API endpoint
+  to fetch the resulting hosted URL, so the Day One email's download button
+  still points at the `#REPLACE-WITH-HOSTED-PDF-LINK` placeholder — see
+  "Resume here" for the next step.
+- 2026-08-25: lifelikesme.com went blank shortly after the MailerLite
+  sender fix above. Diagnosed from a GoDaddy DNS screenshot: the `www`
+  CNAME to `sites.podia.com` had been replaced with a plain A record,
+  because MailerLite's domain-auth setup had added an MX and SPF TXT
+  record at `www` (a name can't be both a CNAME and carry other records).
+  Mitchell removed the stray `www` A/MX/SPF records and restored the
+  `www → sites.podia.com` CNAME. See "Finding: lifelikesme.com went blank"
+  above for the full writeup — flagged as a structural conflict that could
+  recur if MailerLite's domain-connect flow is ever re-run against `www`.
+  Change made, awaiting DNS propagation, not yet confirmed live.
 - Sent Deb a progress brief covering domain, forms, sequences, and the two
   outstanding asks (Kindness Practices letter, nothing else needed from
   her).
