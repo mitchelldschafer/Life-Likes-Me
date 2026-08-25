@@ -38,28 +38,53 @@ Pre-Book Launch, Master SMS List, Master List--July D School Promo.
 Gemini Coffee contains: Opening Announcement. If you see the latter,
 you are in the WRONG account.
 
-Note: the MailerLite MCP connector in Claude was bound to Gemini Coffee,
-so automated changes went to the wrong account. Verify the connector's
-target account before trusting it.
+Account IDs (definitive check — the account NAME is ambiguous):
+- `2339466` = InsightStream. com = **Deb's** ✅
+- `2568713` = Gemini Coffee & Teahouse ❌
 
-## Planned MailerLite structure (build in InsightStream. com)
+The MailerLite MCP connector was originally bound to Gemini Coffee and had
+to be disconnected and re-authorized with InsightStream as the active
+account. If automated changes ever look like they vanished, check the
+connector's account ID first.
+
+## MailerLite build state (in InsightStream. com / `2339466`)
 
 Four landing pages, each with its own opt-in form → its own group →
-its own automation, all feeding one master newsletter group.
+its own automation, all feeding one newsletter group.
 
-| Landing page | Group | Form |
-|---|---|---|
-| Possibility Projects | `Opt-in: Possibility Projects` | Possibility Projects Opt-in |
-| Joy Lab | `Opt-in: Joy Lab` | Joy Lab Opt-in |
-| Shame Department | `Opt-in: Shame Department` | Shame Department Opt-in |
-| Kindness Practices | `Opt-in: Kindness Practices` | Kindness Practices Opt-in |
-| — | `Newsletter — All Subscribers` | (no form; filled by automations) |
+| Landing page | Group | Form | Status |
+|---|---|---|---|
+| Possibility Projects | `Opt-in: Possibility Projects` | Possibility Projects Opt-in | ✅ created |
+| Joy Lab | `Opt-in: Joy Lab` | Joy Lab Opt-in | ✅ created |
+| Shame Department | `Opt-in: Shame Department` | Shame Department Opt-in | ✅ created |
+| Kindness Practices | `Opt-in: Kindness Practices` | Kindness Practices Opt-in | ✅ created |
+| — | `Newsletter — Life Likes Me` | (no form; filled by automations) | ✅ created |
 
-Each automation: trigger "subscriber joins group" → send that page's
-letter → final action "add to group: Newsletter — All Subscribers".
+Forms are shells — no content/fields designed yet, and all four default to
+**double opt-in** (subscribers must confirm by email before joining the
+group). Decide with Deb whether to keep that.
 
-Do NOT build a 5th automation triggered on joining the master group —
+Each automation (not yet built): trigger "subscriber joins group" → send
+that page's letter → final action "add to group: Newsletter — Life Likes Me".
+
+Do NOT build a fifth automation triggered on joining the newsletter group —
 it would double-send to everyone.
+
+## ⚠️ Finding: existing subscribers are ungrouped
+
+The account holds **2,570 subscribers, but all 50 pre-existing groups
+report 0 members.** The `AC-Status-*` group names suggest a migration from
+ActiveCampaign where group structure came across but memberships did not.
+
+Consequences:
+- Sending to any legacy group (`1 Master List`, `D School Buyers`, etc.)
+  currently reaches zero people. Deb may not know this.
+- Decision made: the newsletter group holds **new opt-ins only**, so the
+  2,570 legacy contacts are deliberately excluded from it. Hence the name
+  `Newsletter — Life Likes Me` rather than "All Subscribers".
+
+This is worth raising with Deb as its own issue — it is larger in scope
+than the four automations.
 
 ## Contract scope (Upwork)
 
@@ -74,9 +99,11 @@ Ongoing: additional automations and sales page setups as offerings change.
 - Learned Podia pages were sitting **Unpublished**, which is why the
   temporary podia.com URL showed nothing.
 - Built groups/forms twice in the wrong MailerLite account (Gemini Coffee)
-  and removed them both times. See the account warning above.
-- TODO: verify which MailerLite account the Podia API key was generated
-  from — if it came from Gemini Coffee, the Podia integration is wired to
-  the wrong account.
+  and removed them both times. Connector re-authorized; third build landed
+  correctly in InsightStream.
+- Confirmed the Podia API key was generated from InsightStream (correct).
+- TODO: design form content for the four opt-in forms, then embed each
+  snippet in its matching Podia page via a Custom HTML block.
+- TODO: build the four automations.
 - TODO: connect GoDaddy domain (CNAME `www` → `sites.podia.com`, plus
   root-domain forwarding to the www version).
