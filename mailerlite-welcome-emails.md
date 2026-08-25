@@ -162,21 +162,29 @@ The tiny pleasures you want more of.
 
 ---
 
-## Still needed before all four can be activated
+## Still needed
 
-1. **Spark Experiments PDF hosted link.** ✅ Mitchell uploaded
-   `34e23dc2-Spark_Experiments.pdf` to MailerLite's File Manager
-   (2026-08-25). ⚠️ Still open: the resulting file link needs to replace
-   `#REPLACE-WITH-HOSTED-PDF-LINK` in Email 1's HTML above — MailerLite's
-   File Manager has no public API to read the URL back
-   (`GET api/files` and similar all 404), so this has to be either done
-   directly in the dashboard editor, or the file-manager link pasted into
-   a session here so Claude can push the corrected HTML via
-   `update_automation_email_content`. Full step-by-step below.
-2. **Kindness Practices letter.** Not among the four docs Deb sent. Group
-   `Opt-in: Kindness Practices` (id `196751701580973520`) exists and is
-   wired to its Zap, but has no automation yet — nothing to build until
-   the letter arrives.
+Everything about the four welcome automations is done — all ✅ as of
+2026-08-25:
+
+1. ~~Spark Experiments PDF hosted link~~ ✅ Done. Mitchell uploaded
+   `34e23dc2-Spark_Experiments.pdf` to MailerLite's File Manager and shared
+   its URL:
+   `https://storage.googleapis.com/mailerlite-uploads-prod/s2339466/bjwKeC9qdqyEwOlHXfAQ19dK9uVY5kqvqJMtJec0.pdf`.
+   Pushed into both the HTML button and the plain-text version of Email 1
+   (they're separate fields in MailerLite — updating one doesn't update
+   the other).
+2. ~~Activate all four automations~~ ✅ Done. All four show
+   `enabled: true`, confirmed via direct `GET api/automations/{id}` calls.
+   Note: `mcp__MailerLite__list_automations` briefly stopped listing three
+   of the four after they were enabled (not deleted, just missing from
+   that response) — direct per-ID lookups are more reliable for checking
+   automation state.
+
+Only remaining item, needs Deb: **Kindness Practices letter.** Not among
+the four docs Deb sent. Group `Opt-in: Kindness Practices` (id
+`196751701580973520`) exists and is wired to its Zap, but has no
+automation yet — nothing to build until the letter arrives.
 
 ---
 

@@ -3,33 +3,42 @@
 Working notes and scratch space for Deb Purdy's "Life Likes Me" Podia site,
 kept in one repo/project so context doesn't get lost across sessions.
 
-## 🔴 Resume here
+## ✅ All four welcome automations are live (2026-08-25)
 
-**All five welcome emails are now live in MailerLite** (subject, plain
-text, and HTML pushed successfully 2026-08-25 after Mitchell changed the
-account's Sender Details default sender to `deb@lifelikesme.com`). Content
-in [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md) is now
-the historical record of what was pushed, not a to-do list.
+All five emails (subject, plain text, HTML) are pushed, the Spark
+Experiments PDF link is live
+(`https://storage.googleapis.com/mailerlite-uploads-prod/s2339466/bjwKeC9qdqyEwOlHXfAQ19dK9uVY5kqvqJMtJec0.pdf`,
+replacing the old placeholder in both HTML and plain-text versions of the
+Day One email), and **all four automations are `enabled: true`**:
 
-**One item left before the Spark Experiments sequence is fully done:**
-Mitchell uploaded `Spark_Experiments.pdf` to MailerLite's File Manager, but
-the File Manager isn't exposed via the public API (`GET api/files` and
-similar all 404), so the hosted file URL couldn't be looked up
-automatically. The "Day One" email (automation `196801665637024904`,
-step_index 0) still has `#REPLACE-WITH-HOSTED-PDF-LINK` as its button href.
-**Next step:** get the file's URL from MailerLite's File Manager (click the
-uploaded PDF → copy link) and either paste it into the button link directly
-in the dashboard editor, or hand the URL to Claude to push via
-`update_automation_email_content`.
+| Automation | Enabled | Notes |
+|---|---|---|
+| Welcome: Joy Lab | ✅ | already sent to its 2 existing subscribers |
+| Welcome: Shame Department | ✅ | already sent to its 2 existing subscribers |
+| Welcome: General Opt-in | ✅ | already sent to its 2 existing subscribers |
+| Welcome: Spark Experiments | ✅ | activated via `POST api/automations/{id}/enable` — the dashboard toggle and a plain `PUT` both silently no-op on `enabled`, that endpoint is what actually works |
 
-All four automations are still **disabled** — confirm content looks right
-in the dashboard preview (especially once the PDF link is live), then
-activate.
+Content in [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md)
+is the historical record of what was pushed, not a to-do list.
 
-One item outside that, needs Deb: still waiting on the Kindness Practices
-letter — no automation built for that group yet (group
+**Unsubscribe compliance:** confirmed via API — all 5 email steps report
+`has_unsubscribe_url: true` and `has_good_unsubscribe_contrast: true`.
+MailerLite auto-appends a footer unsubscribe link to every automation
+email regardless of the pasted HTML, so no manual link is needed in the
+copy (and adding one would just duplicate it).
+
+One item outside all that, needs Deb: still waiting on the Kindness
+Practices letter — no automation built for that group yet (group
 `Opt-in: Kindness Practices`, id `196751701580973520`, exists and is wired
 to its Zap).
+
+**Note for future sessions:** `mcp__MailerLite__list_automations` stopped
+showing Joy Lab/Shame Department/General Opt-in in its results at some
+point after they were enabled (only Spark Experiments still appeared) —
+they were NOT deleted, just missing from that list response for unknown
+reasons. Always confirm automation state with a direct
+`GET api/automations/{id}` (via `batch_requests`) rather than trusting
+`list_automations` alone.
 
 ## ⚠️ Finding: lifelikesme.com went blank — MailerLite auth silently broke Podia's DNS
 
@@ -69,9 +78,8 @@ Podia problem.
   records, the root SPF TXT, `litesrv._domainkey` CNAME (DKIM), and the
   GoDaddy forwarding A records — were left untouched; those are correct
   and support the real `deb@lifelikesme.com` sender identity.
-- **Status: change made, waiting on DNS propagation** (TTL 1 hour, can
-  take a bit longer depending on resolver caching). Not yet confirmed
-  fixed as of this entry.
+- **Status: confirmed fixed** — Mitchell reported the site loading correctly
+  again after propagation completed.
 
 ## What this is
 
