@@ -86,6 +86,32 @@ Consequences:
 This is worth raising with Deb as its own issue — it is larger in scope
 than the four automations.
 
+## ⚠️ Podia cannot route its own forms to separate lists
+
+Podia's MailerLite integration applies **one group to every email form
+sitewide**. Per Podia's docs: "Adding different Tags to users based on the
+Podia email form they subscribed to currently isn't possible when using
+external email service integrations." Products and communities CAN map
+individually — only email form sections are collapsed.
+
+**Decision: replace Podia's form blocks with MailerLite embedded forms** on
+the four lead-magnet pages. Each MailerLite form carries its group at the
+MailerLite level, so routing is guaranteed.
+
+Trade-off Deb has been told about: embed signups land in MailerLite only,
+not in Podia's audience/contacts.
+
+Technique for keeping it looking native: the coloured band, heading and
+subtext are **Podia section** properties, not form properties. Keep the
+Podia section, set the MailerLite form background to `transparent`, and
+swap only the input fields.
+
+Rejected alternative: turning each lead magnet into a $0 Podia product
+(which would map per-product correctly) — adds checkout friction versus an
+inline form.
+
+Runbook: https://claude.ai/code/artifact/d0df0beb-6310-4786-95d0-eabd23f2631b
+
 ## Contract scope (Upwork)
 
 1. Point the custom URL at the Podia site so it goes live.
@@ -102,8 +128,16 @@ Ongoing: additional automations and sales page setups as offerings change.
   and removed them both times. Connector re-authorized; third build landed
   correctly in InsightStream.
 - Confirmed the Podia API key was generated from InsightStream (correct).
-- TODO: design form content for the four opt-in forms, then embed each
-  snippet in its matching Podia page via a Custom HTML block.
-- TODO: build the four automations.
+- Found that Podia collapses all email forms to one MailerLite group;
+  decided on MailerLite embeds. Deb notified.
+- Domain confirmed as lifelikesme.com.
+- TODO: design the four forms in MailerLite and embed each in its page.
+- TODO: confirm whether Podia allows a Custom HTML block inside a
+  multi-column section (decides whether the form sits beside or below the
+  heading).
+- TODO: reconcile group names against Deb's real offer names (e.g. the
+  homepage gift is "Spark Experiments", not a landing-page name).
+- TODO: build the four automations once one form tests clean.
+- TODO: get the four letters from Deb.
 - TODO: connect GoDaddy domain (CNAME `www` → `sites.podia.com`, plus
   root-domain forwarding to the www version).
