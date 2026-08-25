@@ -31,6 +31,48 @@ letter — no automation built for that group yet (group
 `Opt-in: Kindness Practices`, id `196751701580973520`, exists and is wired
 to its Zap).
 
+## ⚠️ Finding: lifelikesme.com went blank — MailerLite auth silently broke Podia's DNS
+
+**2026-08-25, after the MailerLite sender-domain fix above:** the live site
+started showing a blank page at both `lifelikesme.com` and
+`www.lifelikesme.com`, despite Podia's editor showing the page content
+correctly. Diagnosed from a GoDaddy DNS export (screenshot review, not
+API — no GoDaddy MCP access):
+
+**Root cause:** Podia requires `www` to be a `CNAME → sites.podia.com`
+(that's how it was originally set up, and it worked). A DNS name can only
+be a CNAME *or* carry other record types, never both. At some point —
+almost certainly during the MailerLite domain-authentication step —
+MailerLite's setup wizard added an **MX** record (`mail.litesrv.io`) and an
+**SPF TXT** record at `www`, which forced the CNAME to be dropped in favor
+of a plain **A record** (`34.91.249.129`, not a Podia IP). That silently
+broke Podia hosting for `www` (and the root domain, which forwards to
+`www`) — with no error shown anywhere, the site just started resolving to
+nothing.
+
+This is a **structural conflict, not a one-time mistake**: if MailerLite's
+domain-connect flow is ever re-run against `www.lifelikesme.com` (e.g. by
+re-authenticating, or by a "verify domain" retry), it may recreate this
+same MX/SPF-at-`www` pattern and knock the CNAME out again. The account's
+real sender is `deb@lifelikesme.com` — a **root-domain** identity — so
+`www` never needed any mail-related records in the first place; those were
+extraneous. If the site goes blank again after any MailerLite domain
+action, check GoDaddy DNS for exactly this pattern before assuming it's a
+Podia problem.
+
+**Fix applied (Mitchell, GoDaddy DNS panel):**
+- Deleted at `www`: the stray `A` record (`34.91.249.129`), the `MX`
+  record (`mail.litesrv.io`), and the SPF `TXT` record.
+- Deleted the supporting `TXT` record at `dc-db9e4b7a04._spfm.www`.
+- Re-added `CNAME  www → sites.podia.com`.
+- Root-domain (`@`) records — the two `mailerlite-domain-verification` TXT
+  records, the root SPF TXT, `litesrv._domainkey` CNAME (DKIM), and the
+  GoDaddy forwarding A records — were left untouched; those are correct
+  and support the real `deb@lifelikesme.com` sender identity.
+- **Status: change made, waiting on DNS propagation** (TTL 1 hour, can
+  take a bit longer depending on resolver caching). Not yet confirmed
+  fixed as of this entry.
+
 ## What this is
 
 This isn't an app or codebase — it's a place to track ongoing admin/setup
@@ -218,6 +260,16 @@ Ongoing: additional automations and sales page setups as offerings change.
   to fetch the resulting hosted URL, so the Day One email's download button
   still points at the `#REPLACE-WITH-HOSTED-PDF-LINK` placeholder — see
   "Resume here" for the next step.
+- 2026-08-25: lifelikesme.com went blank shortly after the MailerLite
+  sender fix above. Diagnosed from a GoDaddy DNS screenshot: the `www`
+  CNAME to `sites.podia.com` had been replaced with a plain A record,
+  because MailerLite's domain-auth setup had added an MX and SPF TXT
+  record at `www` (a name can't be both a CNAME and carry other records).
+  Mitchell removed the stray `www` A/MX/SPF records and restored the
+  `www → sites.podia.com` CNAME. See "Finding: lifelikesme.com went blank"
+  above for the full writeup — flagged as a structural conflict that could
+  recur if MailerLite's domain-connect flow is ever re-run against `www`.
+  Change made, awaiting DNS propagation, not yet confirmed live.
 - Sent Deb a progress brief covering domain, forms, sequences, and the two
   outstanding asks (Kindness Practices letter, nothing else needed from
   her).
