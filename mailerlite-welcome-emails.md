@@ -1,36 +1,27 @@
-# MailerLite welcome-email content — ready to push
+# MailerLite welcome-email content — pushed live 2026-08-25
 
-Everything below is drafted, tested-safe HTML, and is ready to write into
-MailerLite via `mcp__MailerLite__update_automation_email` (subject/plain
-text) and `mcp__MailerLite__update_automation_email_content` (HTML). Every
-push attempt so far — including a retry on 2026-08-25 — failed with:
+All five emails below (subject, plain text, and HTML) have been
+successfully written into MailerLite via `mcp__MailerLite__update_automation_email`
+and `mcp__MailerLite__update_automation_email_content`. This file is now a
+record of that content, kept for reference if it ever needs to be
+re-pushed or edited.
 
-> Sender email must be authenticated before you can send from this address.
+**History, for context:** every push attempt before 2026-08-25 failed with
+`Sender email must be authenticated before you can send from this address.`
+Root cause: the account's *default sender identity* (`GET api/account` →
+`sender_email`) was `deb@debpurdy.com`, and every automation email step
+inherited that at creation — `lifelikesme.com` showing Authenticated in
+Domains settings didn't retarget it. That field isn't editable via the API
+(`PUT api/account` → "You are not authorized to update this field"), so it
+required Mitchell to fix it in the dashboard: **Settings → Sender Details**
+(distinct from Company/Address Details, which doesn't affect sending) →
+change the default sender to `deb@lifelikesme.com`. Once that was saved,
+the retry succeeded on the first attempt for all five emails.
 
-**Root cause, confirmed 2026-08-25 via the MailerLite raw API** (through
-`batch_requests` on the connector): `lifelikesme.com` is genuinely
-Authenticated in Domains settings, but that's a separate thing from the
-account's *default sender identity*. `GET api/account` shows
-`"sender_email": "deb@debpurdy.com"`, `"domain_auth": false` — and every one
-of the 5 automation email steps was stamped with `from: "deb@debpurdy.com"`
-at creation time (confirmed via `GET api/automations/{id}` on all four
-automations). Domain authentication alone doesn't retarget that default.
-
-**This can't be fixed by the connector.** `PUT api/account` with a new
-`sender_email` returns `"You are not authorized to update this field"` —
-changing the default sender is dashboard-only. A direct per-step
-`PUT api/automations/{id}/steps/{step_id}` also fails validation regardless
-of payload, so per-step "from" edits aren't reachable via API either.
-
-**Fix (Mitchell, dashboard, ~2 min):** MailerLite dashboard → account
-InsightStream. com (`2339466`) → **Settings → Sender Details** (may be
-labeled Sender Info) → change the default sender email from
-`deb@debpurdy.com` to an address at `lifelikesme.com` (e.g.
-`deb@lifelikesme.com` or `hello@lifelikesme.com` — it doesn't need to
-receive mail, no MX record is set up for lifelikesme.com since Deb doesn't
-need reply capability, but it must be selectable as a sender under the
-Authenticated domain) → Save. **Then retry the same two tool calls per
-email below** — content is fully drafted, nothing else needs to change.
+**Still open:** the Spark Experiments "Day One" email's download button
+still has `#REPLACE-WITH-HOSTED-PDF-LINK` as its href. The PDF is uploaded
+to MailerLite's File Manager, but that feature has no public API endpoint
+to read back the hosted URL — see "Still needed" below.
 
 Source letters: `d11d6f4f-General_Optin_letter.docx`,
 `8c7c77bb-Joy_Lab_Opt_in_Letter_1.docx`,
@@ -173,12 +164,14 @@ The tiny pleasures you want more of.
 
 ## Still needed before all four can be activated
 
-1. **Spark Experiments PDF hosted link.** Mitchell (not Deb) uploads
-   `34e23dc2-Spark_Experiments.pdf` to MailerLite's own File Manager
-   (Files → Upload, 10MB limit, this file is 3.8MB), then the resulting
-   file link replaces `#REPLACE-WITH-HOSTED-PDF-LINK` in Email 1 above.
-   Can be done directly in the dashboard, or send the file-manager link
-   here and the next session can push the corrected HTML via
+1. **Spark Experiments PDF hosted link.** ✅ Mitchell uploaded
+   `34e23dc2-Spark_Experiments.pdf` to MailerLite's File Manager
+   (2026-08-25). ⚠️ Still open: the resulting file link needs to replace
+   `#REPLACE-WITH-HOSTED-PDF-LINK` in Email 1's HTML above — MailerLite's
+   File Manager has no public API to read the URL back
+   (`GET api/files` and similar all 404), so this has to be either done
+   directly in the dashboard editor, or the file-manager link pasted into
+   a session here so Claude can push the corrected HTML via
    `update_automation_email_content`. Full step-by-step below.
 2. **Kindness Practices letter.** Not among the four docs Deb sent. Group
    `Opt-in: Kindness Practices` (id `196751701580973520`) exists and is

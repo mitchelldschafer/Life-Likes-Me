@@ -5,44 +5,31 @@ kept in one repo/project so context doesn't get lost across sessions.
 
 ## 🔴 Resume here
 
-Everything is built and drafted. The one remaining blocker is now
-**precisely diagnosed and requires a manual dashboard action from
-Mitchell** — the API/connector cannot do this step:
+**All five welcome emails are now live in MailerLite** (subject, plain
+text, and HTML pushed successfully 2026-08-25 after Mitchell changed the
+account's Sender Details default sender to `deb@lifelikesme.com`). Content
+in [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md) is now
+the historical record of what was pushed, not a to-do list.
 
-**Root cause (confirmed 2026-08-25 via raw API calls through the MailerLite
-connector):** `lifelikesme.com` shows Authenticated in Domains settings,
-but the account's *default sender identity* — `GET api/account` →
-`sender_email` — is still `deb@debpurdy.com` (`domain_auth: false` at the
-account level). Every automation email step is stamped with that sender at
-creation time (`from: "deb@debpurdy.com"`, confirmed on all 5 steps across
-all 4 automations via `GET api/automations/{id}`). Attempting
-`PUT api/account` with a new `sender_email` returns
-`"You are not authorized to update this field"` — changing the default
-sender is dashboard-only, not exposed to the API/connector at all. A direct
-per-step `PUT api/automations/{id}/steps/{step_id}` also failed validation
-regardless of payload, so per-step "from" edits aren't reachable via API
-either.
+**One item left before the Spark Experiments sequence is fully done:**
+Mitchell uploaded `Spark_Experiments.pdf` to MailerLite's File Manager, but
+the File Manager isn't exposed via the public API (`GET api/files` and
+similar all 404), so the hosted file URL couldn't be looked up
+automatically. The "Day One" email (automation `196801665637024904`,
+step_index 0) still has `#REPLACE-WITH-HOSTED-PDF-LINK` as its button href.
+**Next step:** get the file's URL from MailerLite's File Manager (click the
+uploaded PDF → copy link) and either paste it into the button link directly
+in the dashboard editor, or hand the URL to Claude to push via
+`update_automation_email_content`.
 
-**Fix (Mitchell, one-time, ~2 minutes):** In the MailerLite dashboard
-(account InsightStream. com / `2339466`) go to **Settings → Sender
-Details** (sometimes labeled Sender Info / Default sender) and change the
-default sender email from `deb@debpurdy.com` to an address at
-`lifelikesme.com` (e.g. `deb@lifelikesme.com` or `hello@lifelikesme.com` —
-doesn't need to be a real inbox, no MX record was set up for
-lifelikesme.com since Deb doesn't need reply capability, but the address
-must exist as a sender option under the Authenticated domain). Save.
-**Then just retry `update_automation_email_content` (and
-`update_automation_email` for subject/plain-text) with the content in
-[`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md)** — no
-code changes needed on this end, the content is fully drafted and ready to
-push the moment the sender is fixed.
+All four automations are still **disabled** — confirm content looks right
+in the dashboard preview (especially once the PDF link is live), then
+activate.
 
-Two open items outside that file, both need Mitchell (not Deb):
-1. Upload the Spark Experiments PDF to MailerLite's File Manager and swap
-   the placeholder link in Email 1 (see that file's last section, and the
-   step-by-step instructions there).
-2. Still waiting on the Kindness Practices letter from Deb — no automation
-   built for that group yet.
+One item outside that, needs Deb: still waiting on the Kindness Practices
+letter — no automation built for that group yet (group
+`Opt-in: Kindness Practices`, id `196751701580973520`, exists and is wired
+to its Zap).
 
 ## What this is
 
@@ -101,12 +88,16 @@ flowing — subscriber counts below are live, not test data.
 
 | Page | Group (id) | Subscribers | Automation | Content |
 |---|---|---|---|---|
-| Spark Experiments (homepage) | `Opt-in: Spark Experiment` (`196800848244769929`) | 1 | `Welcome: Spark Experiments` (`196801665637024904`) — 2 emails, 4-day gap | ⛔ blocked on sender auth, see "Resume here" |
-| Joy Lab | `Opt-in: Joy Lab` (`196751696634840470`) | 2 | `Welcome: Joy Lab` (`196801653964277318`) | ⛔ blocked on sender auth |
-| Shame Department | `Opt-in: Shame Department` (`196751699081168372`) | 2 | `Welcome: Shame Department` (`196801657905874418`) | ⛔ blocked on sender auth |
-| General (bottom of every page) | `Opt-in: General` (`196791461610522492`) | 2 | `Welcome: General Opt-in` (`196801661584278802`) | ⛔ blocked on sender auth |
+| Spark Experiments (homepage) | `Opt-in: Spark Experiment` (`196800848244769929`) | 1 | `Welcome: Spark Experiments` (`196801665637024904`) — 2 emails, 4-day gap | ✅ content live; ⚠️ PDF link still placeholder, see "Resume here" |
+| Joy Lab | `Opt-in: Joy Lab` (`196751696634840470`) | 2 | `Welcome: Joy Lab` (`196801653964277318`) | ✅ content live |
+| Shame Department | `Opt-in: Shame Department` (`196751699081168372`) | 2 | `Welcome: Shame Department` (`196801657905874418`) | ✅ content live |
+| General (bottom of every page) | `Opt-in: General` (`196791461610522492`) | 2 | `Welcome: General Opt-in` (`196801661584278802`) | ✅ content live |
 | Kindness Practices | `Opt-in: Kindness Practices` (`196751701580973520`) | 0 | not built — no letter yet | — |
 | — | `Newsletter — Life Likes Me` (`196751817898460314`) | fed by all of the above | (no automation — see below) | — |
+
+All four automations are still built **disabled** — activate once content
+is confirmed in the dashboard (and, for Spark Experiments, once the PDF
+link is live).
 
 Full HTML for every email is in
 [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md).
@@ -215,8 +206,18 @@ Ongoing: additional automations and sales page setups as offerings change.
   settings doesn't change the default sender identity. Confirmed via API
   that changing this is dashboard-only (`PUT api/account` with a new
   `sender_email` → "You are not authorized to update this field"); no
-  connector workaround exists. See "Resume here" for the exact dashboard
-  fix needed before retrying the push.
+  connector workaround exists.
+- 2026-08-25: Mitchell found the correct dashboard setting (Sender Details,
+  distinct from Company/Address Details which he'd changed first without
+  effect) and updated the account's default sender to
+  `deb@lifelikesme.com`. Confirmed via `GET api/account` (`sender_email`
+  now `deb@lifelikesme.com`). Retried the push — all five email bodies
+  (subject, plain text, HTML) wrote successfully to all four automations.
+  Mitchell also uploaded the Spark Experiments PDF to MailerLite's File
+  Manager. Only remaining gap: the File Manager has no public API endpoint
+  to fetch the resulting hosted URL, so the Day One email's download button
+  still points at the `#REPLACE-WITH-HOSTED-PDF-LINK` placeholder — see
+  "Resume here" for the next step.
 - Sent Deb a progress brief covering domain, forms, sequences, and the two
   outstanding asks (Kindness Practices letter, nothing else needed from
   her).
