@@ -5,20 +5,42 @@ kept in one repo/project so context doesn't get lost across sessions.
 
 ## 🔴 Resume here
 
-Everything is built. The one remaining blocker: **push the welcome-email
-content into MailerLite.** Full ready-to-paste HTML for all five emails is
-in [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md), plus
-the exact automation IDs. Every previous attempt failed with `Sender email
-must be authenticated`, but `lifelikesme.com` is now Authenticated in
-MailerLite (domain DNS done at GoDaddy) — **first move in a new session:
-just retry `update_automation_email_content` with the content in that
-file.** If it still errors, check that a sender address at
-`lifelikesme.com` is actually selected as the automation's "from" address
-in Account settings → Domains, not just that the domain shows Authenticated.
+Everything is built and drafted. The one remaining blocker is now
+**precisely diagnosed and requires a manual dashboard action from
+Mitchell** — the API/connector cannot do this step:
+
+**Root cause (confirmed 2026-08-25 via raw API calls through the MailerLite
+connector):** `lifelikesme.com` shows Authenticated in Domains settings,
+but the account's *default sender identity* — `GET api/account` →
+`sender_email` — is still `deb@debpurdy.com` (`domain_auth: false` at the
+account level). Every automation email step is stamped with that sender at
+creation time (`from: "deb@debpurdy.com"`, confirmed on all 5 steps across
+all 4 automations via `GET api/automations/{id}`). Attempting
+`PUT api/account` with a new `sender_email` returns
+`"You are not authorized to update this field"` — changing the default
+sender is dashboard-only, not exposed to the API/connector at all. A direct
+per-step `PUT api/automations/{id}/steps/{step_id}` also failed validation
+regardless of payload, so per-step "from" edits aren't reachable via API
+either.
+
+**Fix (Mitchell, one-time, ~2 minutes):** In the MailerLite dashboard
+(account InsightStream. com / `2339466`) go to **Settings → Sender
+Details** (sometimes labeled Sender Info / Default sender) and change the
+default sender email from `deb@debpurdy.com` to an address at
+`lifelikesme.com` (e.g. `deb@lifelikesme.com` or `hello@lifelikesme.com` —
+doesn't need to be a real inbox, no MX record was set up for
+lifelikesme.com since Deb doesn't need reply capability, but the address
+must exist as a sender option under the Authenticated domain). Save.
+**Then just retry `update_automation_email_content` (and
+`update_automation_email` for subject/plain-text) with the content in
+[`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md)** — no
+code changes needed on this end, the content is fully drafted and ready to
+push the moment the sender is fixed.
 
 Two open items outside that file, both need Mitchell (not Deb):
 1. Upload the Spark Experiments PDF to MailerLite's File Manager and swap
-   the placeholder link in Email 1 (see that file's last section).
+   the placeholder link in Email 1 (see that file's last section, and the
+   step-by-step instructions there).
 2. Still waiting on the Kindness Practices letter from Deb — no automation
    built for that group yet.
 
@@ -184,6 +206,17 @@ Ongoing: additional automations and sales page setups as offerings change.
   `mailerlite-welcome-emails.md`, four automations built in MailerLite
   (disabled, pending content) — see "Resume here" at top for the exact
   blocker and next action.
+- 2026-08-25: Attempted to push all five email bodies (subject, plain text,
+  HTML) into the four automations via the connector. All attempts failed
+  with the sender-authentication error. Root-caused it precisely this time:
+  account-level default `sender_email` is still `deb@debpurdy.com`
+  (confirmed via `GET api/account`), which is what every automation step
+  inherited at creation — `lifelikesme.com` being Authenticated in Domains
+  settings doesn't change the default sender identity. Confirmed via API
+  that changing this is dashboard-only (`PUT api/account` with a new
+  `sender_email` → "You are not authorized to update this field"); no
+  connector workaround exists. See "Resume here" for the exact dashboard
+  fix needed before retrying the push.
 - Sent Deb a progress brief covering domain, forms, sequences, and the two
   outstanding asks (Kindness Practices letter, nothing else needed from
   her).
