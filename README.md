@@ -106,11 +106,32 @@ subtext are **Podia section** properties, not form properties. Keep the
 Podia section, set the MailerLite form background to `transparent`, and
 swap only the input fields.
 
-Rejected alternative: turning each lead magnet into a $0 Podia product
-(which would map per-product correctly) — adds checkout friction versus an
-inline form.
+## ⚠️ CORRECTION: Podia does not accept pasted HTML/JS at all
 
-Runbook: https://claude.ai/code/artifact/d0df0beb-6310-4786-95d0-eabd23f2631b
+The original runbook (linked below) assumed Podia had a "Custom HTML /
+Embed block" that accepts pasted code. That's wrong — confirmed against
+Podia's own docs. Podia's editor only embeds by **URL** (via iFramely,
+same mechanism as a YouTube-link preview card). "Direct HTML code and
+embeds are not supported."
+
+Options, in current order of confidence:
+
+1. **Untested, try first**: paste a MailerLite form's *share URL*
+   (`https://preview.mailerlite.io/forms/<acct>/<form_id>/share`) into
+   Podia via `/` → Embed → paste URL. iFramely may render it as a working
+   inline form. Check the PUBLISHED page, not the editor (embeds often
+   don't render in edit mode). Unverified — no live Podia access to test.
+2. **Reliable fallback A**: keep Podia's existing section/button, but link
+   the button out to MailerLite's own hosted form page instead of an
+   inline embed. Guaranteed to work; loses the one-step inline feel.
+2. **Reliable fallback B (currently favored if #1 fails)**: turn each lead
+   magnet into a $0 Podia product after all — previously rejected for
+   checkout friction, but Podia's per-product MailerLite mapping is native
+   and needs no embedding, unlike the form-embed path which turned out to
+   not exist.
+
+Runbook (written before this correction, step 5 is now known wrong):
+https://claude.ai/code/artifact/d0df0beb-6310-4786-95d0-eabd23f2631b
 
 ## Contract scope (Upwork)
 
