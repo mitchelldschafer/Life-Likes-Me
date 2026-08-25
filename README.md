@@ -3,6 +3,25 @@
 Working notes and scratch space for Deb Purdy's "Life Likes Me" Podia site,
 kept in one repo/project so context doesn't get lost across sessions.
 
+## 🔴 Resume here
+
+Everything is built. The one remaining blocker: **push the welcome-email
+content into MailerLite.** Full ready-to-paste HTML for all five emails is
+in [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md), plus
+the exact automation IDs. Every previous attempt failed with `Sender email
+must be authenticated`, but `lifelikesme.com` is now Authenticated in
+MailerLite (domain DNS done at GoDaddy) — **first move in a new session:
+just retry `update_automation_email_content` with the content in that
+file.** If it still errors, check that a sender address at
+`lifelikesme.com` is actually selected as the automation's "from" address
+in Account settings → Domains, not just that the domain shows Authenticated.
+
+Two open items outside that file, both need Mitchell (not Deb):
+1. Upload the Spark Experiments PDF to MailerLite's File Manager and swap
+   the placeholder link in Email 1 (see that file's last section).
+2. Still waiting on the Kindness Practices letter from Deb — no automation
+   built for that group yet.
+
 ## What this is
 
 This isn't an app or codebase — it's a place to track ongoing admin/setup
@@ -49,26 +68,41 @@ connector's account ID first.
 
 ## MailerLite build state (in InsightStream. com / `2339466`)
 
-Four landing pages, each with its own opt-in form → its own group →
-its own automation, all feeding one newsletter group.
+**Final architecture** (see "Final routing architecture: Zapier" below for
+how signups get here): each Podia opt-in form applies a distinct tag →
+Zapier's "Someone Gets Tagged" trigger reads it → a filter step per Zap
+matches the exact tag → a MailerLite action adds the subscriber to **both**
+their specific group and `Newsletter — Life Likes Me` in the same call.
+Each group then has its own MailerLite automation (trigger: subscriber
+joins group) that sends the welcome letter(s). Real signups are already
+flowing — subscriber counts below are live, not test data.
 
-| Landing page | Group | Form | Status |
-|---|---|---|---|
-| Possibility Projects | `Opt-in: Possibility Projects` | Possibility Projects Opt-in | ✅ created |
-| Joy Lab | `Opt-in: Joy Lab` | Joy Lab Opt-in | ✅ created |
-| Shame Department | `Opt-in: Shame Department` | Shame Department Opt-in | ✅ created |
-| Kindness Practices | `Opt-in: Kindness Practices` | Kindness Practices Opt-in | ✅ created |
-| — | `Newsletter — Life Likes Me` | (no form; filled by automations) | ✅ created |
+| Page | Group (id) | Subscribers | Automation | Content |
+|---|---|---|---|---|
+| Spark Experiments (homepage) | `Opt-in: Spark Experiment` (`196800848244769929`) | 1 | `Welcome: Spark Experiments` (`196801665637024904`) — 2 emails, 4-day gap | ⛔ blocked on sender auth, see "Resume here" |
+| Joy Lab | `Opt-in: Joy Lab` (`196751696634840470`) | 2 | `Welcome: Joy Lab` (`196801653964277318`) | ⛔ blocked on sender auth |
+| Shame Department | `Opt-in: Shame Department` (`196751699081168372`) | 2 | `Welcome: Shame Department` (`196801657905874418`) | ⛔ blocked on sender auth |
+| General (bottom of every page) | `Opt-in: General` (`196791461610522492`) | 2 | `Welcome: General Opt-in` (`196801661584278802`) | ⛔ blocked on sender auth |
+| Kindness Practices | `Opt-in: Kindness Practices` (`196751701580973520`) | 0 | not built — no letter yet | — |
+| — | `Newsletter — Life Likes Me` (`196751817898460314`) | fed by all of the above | (no automation — see below) | — |
 
-Forms are shells — no content/fields designed yet, and all four default to
-**double opt-in** (subscribers must confirm by email before joining the
-group). Decide with Deb whether to keep that.
+Full HTML for every email is in
+[`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md).
 
-Each automation (not yet built): trigger "subscriber joins group" → send
-that page's letter → final action "add to group: Newsletter — Life Likes Me".
+**Stale/duplicate**: `Opt-in: Possibility Projects` (`196751693579290577`,
+0 subscribers) was the original placeholder group before the real homepage
+offer name ("Spark Experiments") was confirmed. Superseded by
+`Opt-in: Spark Experiment` above — safe to delete, just hasn't been yet.
 
-Do NOT build a fifth automation triggered on joining the newsletter group —
-it would double-send to everyone.
+Do NOT build a "subscriber joins Newsletter group" automation — every one
+of the automations above already results in a Newsletter add via the Zap,
+so a Newsletter-triggered automation would double-send to everyone.
+MailerLite's automation API also has no "move to group" action-step type
+at all (dashboard-only) — this is *why* the Zap does the dual-group add
+instead of the automation doing it as a final step.
+
+All four built automations were created **disabled**. Leave them off until
+content is confirmed correct in the dashboard, then activate.
 
 ## ⚠️ Finding: existing subscribers are ungrouped
 
@@ -86,52 +120,32 @@ Consequences:
 This is worth raising with Deb as its own issue — it is larger in scope
 than the four automations.
 
-## ⚠️ Podia cannot route its own forms to separate lists
+## Final routing architecture: Zapier (superseded two earlier attempts)
 
-Podia's MailerLite integration applies **one group to every email form
-sitewide**. Per Podia's docs: "Adding different Tags to users based on the
-Podia email form they subscribed to currently isn't possible when using
-external email service integrations." Products and communities CAN map
-individually — only email form sections are collapsed.
+**Problem**: Podia's native MailerLite integration applies one group to
+every email form sitewide — no per-form routing possible that way.
 
-**Decision: replace Podia's form blocks with MailerLite embedded forms** on
-the four lead-magnet pages. Each MailerLite form carries its group at the
-MailerLite level, so routing is guaranteed.
-
-Trade-off Deb has been told about: embed signups land in MailerLite only,
-not in Podia's audience/contacts.
-
-Technique for keeping it looking native: the coloured band, heading and
-subtext are **Podia section** properties, not form properties. Keep the
-Podia section, set the MailerLite form background to `transparent`, and
-swap only the input fields.
-
-## ⚠️ CORRECTION: Podia does not accept pasted HTML/JS at all
-
-The original runbook (linked below) assumed Podia had a "Custom HTML /
-Embed block" that accepts pasted code. That's wrong — confirmed against
-Podia's own docs. Podia's editor only embeds by **URL** (via iFramely,
-same mechanism as a YouTube-link preview card). "Direct HTML code and
+**Attempt 1 (abandoned): MailerLite embedded forms in place of Podia's
+forms.** Would have worked but turned out to depend on Podia accepting
+pasted HTML/embed code, which — confirmed against Podia's own docs — it
+does not. Podia only embeds by URL (iFramely), and "Direct HTML code and
 embeds are not supported."
 
-Options, in current order of confidence:
+**Attempt 2 (abandoned): Podia's own native Email/Campaigns tool**, using
+its per-form tags as entrance conditions, entirely sidestepping MailerLite
+for the four letters. Technically solid and required no Zapier, but Deb
+hit Podia Email's subscriber-count cap and called it a dealbreaker.
 
-1. **Untested, try first**: paste a MailerLite form's *share URL*
-   (`https://preview.mailerlite.io/forms/<acct>/<form_id>/share`) into
-   Podia via `/` → Embed → paste URL. iFramely may render it as a working
-   inline form. Check the PUBLISHED page, not the editor (embeds often
-   don't render in edit mode). Unverified — no live Podia access to test.
-2. **Reliable fallback A**: keep Podia's existing section/button, but link
-   the button out to MailerLite's own hosted form page instead of an
-   inline embed. Guaranteed to work; loses the one-step inline feel.
-2. **Reliable fallback B (currently favored if #1 fails)**: turn each lead
-   magnet into a $0 Podia product after all — previously rejected for
-   checkout friction, but Podia's per-product MailerLite mapping is native
-   and needs no embedding, unlike the form-embed path which turned out to
-   not exist.
-
-Runbook (written before this correction, step 5 is now known wrong):
-https://claude.ai/code/artifact/d0df0beb-6310-4786-95d0-eabd23f2631b
+**Final: Zapier.** Each Podia opt-in form already tags signups distinctly
+(a native Podia feature, confirmed working). Four Zaps, each: Podia
+"Someone Gets Tagged" trigger → filter step matching that page's exact tag
+→ MailerLite action adding the subscriber to both their specific group and
+`Newsletter — Life Likes Me`. Requires Podia Shaker/Earthquaker plan (for
+the trigger) and Zapier Professional (for the filter/multi-step Zap) —
+both already in place; Mitchell built and tested all four Zaps, confirmed
+by real subscribers landing in the right groups. This fully replaces the
+MailerLite-form-embed idea — Podia's own native forms are used as-is, no
+embedding needed.
 
 ## Contract scope (Upwork)
 
@@ -149,16 +163,35 @@ Ongoing: additional automations and sales page setups as offerings change.
   and removed them both times. Connector re-authorized; third build landed
   correctly in InsightStream.
 - Confirmed the Podia API key was generated from InsightStream (correct).
-- Found that Podia collapses all email forms to one MailerLite group;
-  decided on MailerLite embeds. Deb notified.
-- Domain confirmed as lifelikesme.com.
-- TODO: design the four forms in MailerLite and embed each in its page.
-- TODO: confirm whether Podia allows a Custom HTML block inside a
-  multi-column section (decides whether the form sits beside or below the
-  heading).
-- TODO: reconcile group names against Deb's real offer names (e.g. the
-  homepage gift is "Spark Experiments", not a landing-page name).
-- TODO: build the four automations once one form tests clean.
-- TODO: get the four letters from Deb.
-- TODO: connect GoDaddy domain (CNAME `www` → `sites.podia.com`, plus
-  root-domain forwarding to the www version).
+- Explored and abandoned two routing architectures (MailerLite embeds,
+  Podia-native Campaigns) before landing on Zapier — see "Final routing
+  architecture" above.
+- Domain confirmed as lifelikesme.com; connected to Podia (CNAME `www` →
+  `sites.podia.com`, root-domain forwarding) and confirmed live.
+- Real offer name confirmed as "Spark Experiments" (homepage gift), not
+  the placeholder "Possibility Projects" — new group created, old one
+  flagged stale in the table above.
+- Mitchell built and tested all four Zaps (tag → filter → MailerLite dual
+  group add). Confirmed working via real subscriber counts, not just test
+  signups.
+- lifelikesme.com fully authenticated in MailerLite (DKIM CNAME + SPF TXT
+  + domain-verification TXT all added at GoDaddy, no conflicting existing
+  SPF record). debpurdy.com also listed in MailerLite but authentication
+  failed there and isn't needed — Deb confirmed she doesn't need reply
+  capability, so no MX record was added for lifelikesme.com either.
+- Deb sent the four welcome letters (Word docs) plus the Spark Experiments
+  PDF gift. Content extracted and written up in
+  `mailerlite-welcome-emails.md`, four automations built in MailerLite
+  (disabled, pending content) — see "Resume here" at top for the exact
+  blocker and next action.
+- Sent Deb a progress brief covering domain, forms, sequences, and the two
+  outstanding asks (Kindness Practices letter, nothing else needed from
+  her).
+- TODO (Mitchell): upload Spark Experiments PDF to MailerLite File Manager,
+  swap the placeholder link.
+- TODO (blocked on Deb): Kindness Practices welcome letter.
+- TODO: once content is confirmed in the dashboard, activate all four
+  automations (they're built disabled on purpose).
+- TODO: delete the stale `Opt-in: Possibility Projects` group.
+- Still open, deferred: the 2,570 ungrouped legacy MailerLite subscribers
+  (see finding above) — raise with Deb separately, not urgent.
