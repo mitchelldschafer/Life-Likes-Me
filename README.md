@@ -89,6 +89,30 @@ flowing — subscriber counts below are live, not test data.
 Full HTML for every email is in
 [`mailerlite-welcome-emails.md`](./mailerlite-welcome-emails.md).
 
+## New: book buyer feedback flow (native, no Zapier)
+
+Separate from the four opt-in welcomes above. Deb wants a post-purchase
+feedback/review sequence for her one book product on Podia. This one uses a
+**different, simpler routing path** than the Zapier architecture below —
+Podia natively supports mapping one specific product to one specific
+MailerLite group (Products → book → Details tab → Integrations), no Zapier
+needed since it's a single product/single group mapping rather than the
+per-form multi-routing problem that forced Zapier for the four welcomes.
+
+- Group: `Opt-in: Book Buyer` (`198256909974767173`) — Podia's book product
+  page is now mapped to this group (confirmed working: a test purchase
+  landed the buyer in this group).
+- Automation: `Book Buyer Feedback Sequence` (`198257595162560326`) — built
+  disabled. Trigger: `subscriber_joins_group` on the group above. Thank-you
+  (immediate) → wait 7 days → check-in → wait 4 days → feedback/review ask.
+- Content drafted in
+  [`mailerlite-book-buyer-feedback-emails.md`](./mailerlite-book-buyer-feedback-emails.md),
+  matching Deb's existing voice. Blocked on two placeholders only Deb can
+  fill in: the book title, and where she wants reviews sent (Amazon, a
+  Podia page, a form, etc.) — see that file for exact locations.
+- Once placeholders are filled and content is pushed via
+  `update_automation_email_content`, activate in the dashboard.
+
 **Stale/duplicate**: `Opt-in: Possibility Projects` (`196751693579290577`,
 0 subscribers) was the original placeholder group before the real homepage
 offer name ("Spark Experiments") was confirmed. Superseded by
@@ -195,3 +219,10 @@ Ongoing: additional automations and sales page setups as offerings change.
 - TODO: delete the stale `Opt-in: Possibility Projects` group.
 - Still open, deferred: the 2,570 ungrouped legacy MailerLite subscribers
   (see finding above) — raise with Deb separately, not urgent.
+- Built the book buyer feedback flow: `Opt-in: Book Buyer` group created,
+  Podia's book product mapped to it (test purchase confirmed the sync
+  works), and `Book Buyer Feedback Sequence` automation built disabled
+  (thank-you → 7-day wait → check-in → 4-day wait → feedback/review ask).
+  Content drafted in `mailerlite-book-buyer-feedback-emails.md`, matching
+  Deb's voice. TODO (blocked on Deb): book title and review-link
+  destination to fill the two placeholders, then push content and activate.
