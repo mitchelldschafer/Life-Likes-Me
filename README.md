@@ -99,19 +99,23 @@ MailerLite group (Products → book → Details tab → Integrations), no Zapier
 needed since it's a single product/single group mapping rather than the
 per-form multi-routing problem that forced Zapier for the four welcomes.
 
-- Group: `Opt-in: Book Buyer` (`198256909974767173`) — Podia's book product
-  page is now mapped to this group (confirmed working: a test purchase
-  landed the buyer in this group).
-- Automation: `Book Buyer Feedback Sequence` (`198257595162560326`) — built
-  disabled. Trigger: `subscriber_joins_group` on the group above. Thank-you
-  (immediate) → wait 7 days → check-in → wait 4 days → feedback/review ask.
-- Content drafted in
-  [`mailerlite-book-buyer-feedback-emails.md`](./mailerlite-book-buyer-feedback-emails.md),
-  matching Deb's existing voice. Blocked on two placeholders only Deb can
-  fill in: the book title, and where she wants reviews sent (Amazon, a
-  Podia page, a form, etc.) — see that file for exact locations.
-- Once placeholders are filled and content is pushed via
-  `update_automation_email_content`, activate in the dashboard.
+- Product is **"Hello, Future Me"** (Podia download — guided journal/collage
+  experience, not a physical/ebook book).
+- Group: `Opt-in: Book Buyer` (`198256909974767173`) — Podia's product page
+  is mapped to this group (confirmed working: a test purchase landed the
+  buyer in this group).
+- Automation: `Book Buyer Feedback Sequence` (`198257595162560326`) —
+  trigger `subscriber_joins_group` on the group above. Thank-you (immediate)
+  → wait 7 days → check-in → wait 4 days → paid-Substack upsell.
+- **Finding: Podia has no native review/rating collection** — only a
+  manual, creator-typed Testimonials page block. So instead of a review
+  ask, Email 3 was written as an invitation to Deb's paid Substack
+  (https://substack.com/@lifelikesme) — an upsell, not a feedback request.
+- Content finalized and **pushed into MailerLite** (subjects + HTML for all
+  3 emails) — see
+  [`mailerlite-book-buyer-feedback-emails.md`](./mailerlite-book-buyer-feedback-emails.md)
+  for the full copy. Automation still built **disabled** — leave it off
+  until Deb/Mitchell review the emails in the dashboard, then activate.
 
 **Stale/duplicate**: `Opt-in: Possibility Projects` (`196751693579290577`,
 0 subscribers) was the original placeholder group before the real homepage
@@ -220,9 +224,12 @@ Ongoing: additional automations and sales page setups as offerings change.
 - Still open, deferred: the 2,570 ungrouped legacy MailerLite subscribers
   (see finding above) — raise with Deb separately, not urgent.
 - Built the book buyer feedback flow: `Opt-in: Book Buyer` group created,
-  Podia's book product mapped to it (test purchase confirmed the sync
-  works), and `Book Buyer Feedback Sequence` automation built disabled
-  (thank-you → 7-day wait → check-in → 4-day wait → feedback/review ask).
-  Content drafted in `mailerlite-book-buyer-feedback-emails.md`, matching
-  Deb's voice. TODO (blocked on Deb): book title and review-link
-  destination to fill the two placeholders, then push content and activate.
+  Podia's "Hello, Future Me" product mapped to it (test purchase confirmed
+  the sync works), and `Book Buyer Feedback Sequence` automation built
+  (thank-you → 7-day wait → check-in → 4-day wait → paid-Substack upsell).
+  Found Podia has no native review collection, so Deb chose to route Email
+  3 to her paid Substack instead of a review ask. Final content written
+  and pushed into MailerLite via the API — see
+  `mailerlite-book-buyer-feedback-emails.md`. TODO: Deb/Mitchell review in
+  the dashboard, then activate (built disabled on purpose, same as the
+  other four).
